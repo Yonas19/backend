@@ -62,7 +62,7 @@ app.post("/tasks", (req, res) => {
 app.put("/tasks/:id", (req, res) => {
   const id = Number(req.params.id);
 
-  const task = tasks.find((task) => task.id === id);
+  const task = findTask(id);
 
   if (!task) {
     return res.status(404).json({
@@ -70,7 +70,7 @@ app.put("/tasks/:id", (req, res) => {
     });
   }
 
-  const { title, done } = req.body;
+  const { title, done } = req.body ?? {};
 
   if (title === undefined && done === undefined) {
     return res.status(400).json({
@@ -93,33 +93,31 @@ app.put("/tasks/:id", (req, res) => {
     });
   }
 
-  if (title !== undefined) {
-    task.title = title.trim();
-  }
+  const newTitle = title !== undefined ? title.trim() : task.title;
+  const newDone = done !== undefined ? done : task.done;
 
-  if (done !== undefined) {
-    task.done = done;
-  }
+  db.prepare("UPDATE tasks SET title = ?, done = ? WHERE id = ?").run(
+    newTitle,
+    newDone ? 1 : 0,
+    id,
+  );
 
-  return res.status(200).json(task);
+  return res.status(200).json(findTask(id));
 });
 
 app.delete("/tasks/:id", (req, res) => {
   const id = Number(req.params.id);
 
-  const taskIndex = tasks.findIndex((task) => task.id === id);
+  const result = db.prepare("DELETE FROM tasks WHERE id = ?").run(id);
 
-  if (taskIndex === -1) {
+  if (result.changes === 0) {
     return res.status(404).json({
       error: `Task ${id} not found`,
     });
   }
 
-  tasks.splice(taskIndex, 1);
-
   return res.status(204).send();
 });
-
 
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
