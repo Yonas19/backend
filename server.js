@@ -1,21 +1,3 @@
-const tasks = [
-  {
-    id: 1,
-    title: "Finish your assignment",
-    done: false,
-  },
-  {
-    id: 2,
-    title: "Go to gym",
-    done: true,
-  },
-  {
-    id: 3,
-    title: "Call John",
-    done: false,
-  },
-];
-
 const express = require("express");
 const db = require("./db");
 const app = express();
@@ -25,6 +7,13 @@ const swaggerUi = require("swagger-ui-express");
 const swaggerDocument = require("./openapi.json");
 app.use(express.json());
 
+// SQLite stores booleans as 0/1; the API keeps returning true/false
+const toTask = (row) => ({ ...row, done: Boolean(row.done) });
+const findTask = (id) => {
+  const row = db.prepare("SELECT id, title, done FROM tasks WHERE id = ?").get(id);
+  return row && toTask(row);
+};
+
 app.get("/", (req, res) => {
   res.json({
     name: "Task API",
@@ -32,17 +21,19 @@ app.get("/", (req, res) => {
     endpoints: ["/tasks"],
   });
 });
-(app.get("/health", (req, res) => {
+app.get("/health", (req, res) => {
   res.json({ status: "ok" });
-}),
-  app.get("/tasks", (req, res) => {
-    res.json({ tasks });
-  }));
+});
+
+app.get("/tasks", (req, res) => {
+  const rows = db.prepare("SELECT id, title, done FROM tasks ORDER BY id").all();
+  res.json({ tasks: rows.map(toTask) });
+});
 
 app.get("/tasks/:id", (req, res) => {
   const id = Number(req.params.id);
 
-  const task = tasks.find((task) => task.id === id);
+  const task = findTask(id);
 
   if (!task) {
     return res.status(404).json({
