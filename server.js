@@ -44,23 +44,19 @@ app.get("/tasks/:id", (req, res) => {
 });
 
 app.post("/tasks", (req, res) => {
-  const { title } = req.body;
+  const { title } = req.body ?? {};
 
-  if (!title || title.trim() === "") {
+  if (typeof title !== "string" || title.trim() === "") {
     return res.status(400).json({
       error: "Title is required",
     });
   }
 
-  const nextId = tasks.length + 1;
-  const newTask = {
-    id: nextId,
-    title: title.trim(),
-    done: false,
-  };
+  const result = db
+    .prepare("INSERT INTO tasks (title, done) VALUES (?, 0)")
+    .run(title.trim());
 
-  tasks.push(newTask);
-  return res.status(201).json(newTask);
+  return res.status(201).json(findTask(result.lastInsertRowid));
 });
 
 app.put("/tasks/:id", (req, res) => {
