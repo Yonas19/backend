@@ -16,8 +16,8 @@ const tasks = [
   },
 ];
 
-const { error } = require("console");
 const express = require("express");
+const db = require("./db");
 const app = express();
 const port = 3009;
 
