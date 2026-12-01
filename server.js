@@ -2,7 +2,7 @@
 const express = require("express");
 const swaggerUi = require("swagger-ui-express");
 const swaggerDocument = require("./openapi.json");
-const repository = require("./src/repositories/sqliteTaskRepository");
+const repository = require("./src/repositories/postgresTaskRepository");
 const { createTaskService } = require("./src/services/taskService");
 const createTaskRouter = require("./src/routes/tasks");
 
